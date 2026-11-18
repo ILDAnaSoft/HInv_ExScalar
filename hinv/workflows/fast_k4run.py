@@ -5,9 +5,10 @@ k4run based high-level reconstruction (steering/llrecoil.py), one per collider:
     240-fcc-hinv-fast-k4run    ILD@FCC, all E240-FCCee_PB samples
 
 The input are the existing WHIZARD files in $dtDir/<WHIZARD_SUBDIR> (see paths.py), i.e. no
-event generation is run. The SGV settings (energy, crossing angle, geometry, detector name) are
-those of the collider and energy of the configuration, see samples.py; they do not depend on the
-file names. The configurations run up to and including RecoFinal; the analysis tasks are not used.
+event generation is run. The SGV settings (energy, crossing angle, geometry, steering, detector
+name) are those of the collider and energy of the configuration, see samples.py; they do not depend
+on the file names. The configurations run up to and including RecoFinal; the analysis tasks are not
+used.
 
 Usage (hep_workflows environment set up, this repository installed, see the README). All jobs
 need $dtDir, the reco jobs also $codeDir, see lepton_pairing_lib:
@@ -80,6 +81,12 @@ class HInvFastK4RunConfig(AnalysisConfiguration):
         if n_events_skip is not None and n_events_skip > 0:
             cmd += f" --LcioEvent.skipNEvents={n_events_skip}"
         return f"( {cmd} {task.parse_constants()} {task.parse_globals()} )"
+
+    @property
+    def sgv_steering_file_src(self) -> str:
+        """The collider's steering, as in hinv.sim.sgv; the default $SGV_DIR/tests/sgv.steer has the
+        wrong calorimeter and tracker codes."""
+        return str(self.settings().sgv_steering)
 
     def settings(self) -> ColliderSettings:
         return settings_of(self.collider, self.sqrt_s, self.ild_fcc_version)

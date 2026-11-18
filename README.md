@@ -111,7 +111,7 @@ The configurations are defined in `hinv/workflows/fast_k4run.py`. They run the S
 | `250-ilc-hinv-fast-k4run` | ILD@ILC  | 250 GeV, `E250-SetA`, polarised eL.pR and eR.pL | e.g. 2025-01-28                                     |
 | `240-fcc-hinv-fast-k4run` | ILD@FCC  | 240 GeV, `E240-FCCee_PB`, unpolarised           | 2026-04-08 and later (must contain `ILD_FCCee_v01`) |
 
-Both include the samples `e2e2h_inv`, `4f_mumununu`, `2f_mumu` and `4f_eemumu`. Energy, crossing angle, SGV geometry and detector model follow from the collider and energy of the configuration, not from the file names.
+Both include the samples `e2e2h_inv`, `4f_mumununu`, `2f_mumu` and `4f_eemumu`. Energy, crossing angle, SGV geometry, SGV steering and detector model follow from the collider and energy of the configuration, not from the file names. Setting the steering needs a hep_workflows version in which `FastSimSGV` uses `AnalysisConfiguration.sgv_steering_file_src`. Unlike `hinv.sim.sgv`, the tracker codes are not derived per geometry: the track hit numbers per subdetector are mislabelled.
 
 ### Running
 
