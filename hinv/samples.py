@@ -74,10 +74,15 @@ def parse_sample(path: str | Path) -> Sample:
 
 
 def collider_settings(sample: Sample, ild_fcc_version: int = 1) -> ColliderSettings:
+    """Settings of the collider and energy of a sample, see settings_of()."""
+    return settings_of(sample.collider, sample.energy, ild_fcc_version)
+
+
+def settings_of(collider: str, energy: float, ild_fcc_version: int = 1) -> ColliderSettings:
     """ILD@FCC uses the given ILD_FCCee version (1 or 2), ILD@ILC uses ILD_l5_o1_v02."""
-    if sample.collider == FCCEE:
+    if collider == FCCEE:
         settings = ColliderSettings(
-            cms_energy=float(sample.energy),
+            cms_energy=float(energy),
             crossing_angle=0.015,  # 30 mrad full crossing angle
             sgv_geometry=GEOMETRY_DIR / f"fcc-ee/sgv_geo_ILD_FCCee_v{ild_fcc_version:02d}.inp",
             detector_model=f"ILD_FCCee_v{ild_fcc_version:02d}",
@@ -85,7 +90,7 @@ def collider_settings(sample: Sample, ild_fcc_version: int = 1) -> ColliderSetti
         )
     else:
         settings = ColliderSettings(
-            cms_energy=float(sample.energy),
+            cms_energy=float(energy),
             crossing_angle=0.007,  # 14 mrad full crossing angle
             sgv_geometry=GEOMETRY_DIR / "ilc/sgv_geo_ILD_l5_v02.inp",
             detector_model="ILD_l5_o1_v02",

@@ -6,8 +6,8 @@ k4run based high-level reconstruction (steering/llrecoil.py), one per collider:
 
 The input are the existing WHIZARD files in $dtDir/<WHIZARD_SUBDIR> (see paths.py), i.e. no
 event generation is run. The SGV settings (energy, crossing angle, geometry, detector name) are
-chosen per file as in hinv.sim.sgv, see samples.py. The configurations run up to and including
-RecoFinal; the analysis tasks are not used.
+those of the collider and energy of the configuration, see samples.py; they do not depend on the
+file names. The configurations run up to and including RecoFinal; the analysis tasks are not used.
 
 Usage (hep_workflows environment set up, this repository installed, see the README). All jobs
 need $dtDir, the reco jobs also $codeDir, see lepton_pairing_lib:
@@ -29,7 +29,7 @@ from hep_workflows.framework import (
 )
 
 from hinv.paths import WHIZARD_SUBDIR, data_dir
-from hinv.samples import FCCEE, ILC, REPO_DIR, collider_settings, parse_sample
+from hinv.samples import FCCEE, ILC, REPO_DIR, ColliderSettings, parse_sample, settings_of
 from hinv.sim.sgv import SGV_OUTPUT
 
 
@@ -46,8 +46,8 @@ class HInvFastK4RunConfig(AnalysisConfiguration):
 
     def __init__(self):
         self.task_kwargs = {
-            # FastSimSGV runs with one geometry for all branches; set it per input file
-            "FastSimSGV": lambda task: {"geometry_file": str(self.settings(task.branch_data[0]).sgv_geometry)},
+            # resolved in the task, so loading the plugin does not need the geometry file
+            "FastSimSGV": lambda task: {"geometry_file": str(self.settings().sgv_geometry)},
             "RecoAbstract": {
                 "steering_file": str(REPO_DIR / "steering/llrecoil.py"),
                 "output_file": "reco.slcio",
@@ -81,8 +81,8 @@ class HInvFastK4RunConfig(AnalysisConfiguration):
             cmd += f" --LcioEvent.skipNEvents={n_events_skip}"
         return f"( {cmd} {task.parse_constants()} {task.parse_globals()} )"
 
-    def settings(self, path: str):
-        return collider_settings(parse_sample(path), self.ild_fcc_version)
+    def settings(self) -> ColliderSettings:
+        return settings_of(self.collider, self.sqrt_s, self.ild_fcc_version)
 
     def input_files(self) -> list[str]:
         # one sub-directory per sample, e.g. E250-SetA.P2f_mumu.eL.pR.I403003/
@@ -91,9 +91,9 @@ class HInvFastK4RunConfig(AnalysisConfiguration):
 
     def sgv_inputs(self, task):
         files = self.input_files()
+        settings = self.settings()
         options = []
-        for f in files:
-            settings = self.settings(f)
+        for _ in files:
             options.append({
                 "global_steering.MAXEV": 999999,
                 "global_generation_steering.CMS_ENE": settings.cms_energy,
