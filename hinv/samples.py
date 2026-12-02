@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 REPO_DIR = Path(__file__).resolve().parent.parent
+GEOMETRY_DIR = REPO_DIR / "ild-sgv-geometries"  # git submodule
 
 ILC = "ILC"
 FCCEE = "FCC-ee"
@@ -78,23 +79,24 @@ def collider_settings(sample: Sample, ild_fcc_version: int = 1) -> ColliderSetti
         settings = ColliderSettings(
             cms_energy=float(sample.energy),
             crossing_angle=0.015,  # 30 mrad full crossing angle
-            sgv_geometry=REPO_DIR
-            / f"sgv_geometries/sgv_geo_fullsim_ildfcc_v{ild_fcc_version}.inp",
+            sgv_geometry=GEOMETRY_DIR / f"fcc-ee/sgv_geo_ILD_FCCee_v{ild_fcc_version:02d}.inp",
             detector_model=f"ILD_FCCee_v{ild_fcc_version:02d}",
             # calorimeter codes for the ILD@FCC layers, see the README
-            sgv_steering=REPO_DIR / "sgv_geometries/sgv_ildfcc.steer",
+            sgv_steering=GEOMETRY_DIR / "fcc-ee/sgv_ild_fccee.steer",
         )
     else:
         settings = ColliderSettings(
             cms_energy=float(sample.energy),
             crossing_angle=0.007,  # 14 mrad full crossing angle
-            sgv_geometry=REPO_DIR / "sgv_geometries/sgv_geo_ild_ilc.inp",
+            sgv_geometry=GEOMETRY_DIR / "ilc/sgv_geo_ILD_l5_v02.inp",
             detector_model="ILD_l5_o1_v02",
             # calorimeter codes for the 11 layers of the IDR geometry, see the README
-            sgv_steering=REPO_DIR / "sgv_geometries/sgv_ild_ilc.steer",
+            sgv_steering=GEOMETRY_DIR / "ilc/sgv_ild_ilc.steer",
         )
 
     for f in (settings.sgv_geometry, settings.sgv_steering):
         if f is not None and not f.is_file():
-            raise FileNotFoundError(f"SGV input not found: {f}")
+            raise FileNotFoundError(
+                f"SGV input not found: {f} (run `git submodule update --init` in {REPO_DIR})"
+            )
     return settings
