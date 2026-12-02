@@ -52,22 +52,13 @@ python -m hinv.ana.extract_observables_cutflow  # -> $dtDir/<CUTFLOW_SUBDIR>, se
 Default sub-directories are set in `hinv/paths.py`; every script has `--help`.
 
 > [!WARNING]
-> **Run SGV with each geometry only with the steering of its directory in `ild-sgv-geometries/`**
-> (`fcc-ee/sgv_ild_fccee.steer` for ILD@FCC, `ilc/sgv_ild_ilc.steer` for ILD@ILC), also outside the scripts of this repository. The
-> default `$SGV_DIR/tests/sgv.steer` is written for the old DBD version of ILD@ILC: with the
-> ILD@FCC and with the ILD-IDR calorimeter layers its `CALORIMETER_CODES` are shifted, so e.g.
+> **Run SGV with each geometry only with its own steering file in `ild-sgv-geometries/`**
+> (see its README), also outside the scripts of this repository. The steering files hold the
+> tracker and calorimeter codes of their geometry. With the default `$SGV_DIR/tests/sgv.steer` the
+> track hit numbers per subdetector are mislabelled and the `CALORIMETER_CODES` are shifted, so e.g.
 > barrel ECal energy is written as HCAL (ILD@FCC) or endcap ECal energy as LCAL (ILD@ILC), and the
 > ECal-based photon and electron identification fails.
-> `python -m hinv.sim.sgv batch` selects the steering per collider; for `run`, pass `--steering`.
-
-`hinv.sim.sgv` also sets the tracker codes per geometry (`hinv/sim/tracker_codes.py`): the
-subdetector hit numbers of SGV tracks then follow the DD4hep detector IDs as in full simulation
-(ILD@ILC: VXD 1, SIT 2, FTD 3, TPC 4, SET 5, ETD 6; ILD@FCC: vertex barrel 1, vertex endcap 2,
-inner tracker barrel 3, TPC 4, inner tracker endcap 5, SET 6), with one TPC hit per pad row.
-The `TRACKER_CODES` of the steering files fit none of the geometries, so outside these scripts the
-track hit numbers are mislabelled. For `run`, pass `--detector` (e.g. `ILD_FCCee_v01`) to get the
-codes. Measuring layers of one subdetector must have names that match its pattern in
-`tracker_codes.py`; otherwise SGV is not started.
+> `python -m hinv.sim.sgv batch` selects the steering per geometry; for `run`, pass `--steering`.
 
 ## Dependencies
 
