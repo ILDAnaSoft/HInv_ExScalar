@@ -81,8 +81,7 @@ def collider_settings(sample: Sample, ild_fcc_version: int = 1) -> ColliderSetti
             crossing_angle=0.015,  # 30 mrad full crossing angle
             sgv_geometry=GEOMETRY_DIR / f"fcc-ee/sgv_geo_ILD_FCCee_v{ild_fcc_version:02d}.inp",
             detector_model=f"ILD_FCCee_v{ild_fcc_version:02d}",
-            # calorimeter codes for the ILD@FCC layers, see the README
-            sgv_steering=GEOMETRY_DIR / "fcc-ee/sgv_ild_fccee.steer",
+            sgv_steering=GEOMETRY_DIR / f"fcc-ee/sgv_ild_fccee_v{ild_fcc_version:02d}.steer",
         )
     else:
         settings = ColliderSettings(
@@ -90,7 +89,6 @@ def collider_settings(sample: Sample, ild_fcc_version: int = 1) -> ColliderSetti
             crossing_angle=0.007,  # 14 mrad full crossing angle
             sgv_geometry=GEOMETRY_DIR / "ilc/sgv_geo_ILD_l5_v02.inp",
             detector_model="ILD_l5_o1_v02",
-            # calorimeter codes for the 11 layers of the IDR geometry, see the README
             sgv_steering=GEOMETRY_DIR / "ilc/sgv_ild_ilc.steer",
         )
 

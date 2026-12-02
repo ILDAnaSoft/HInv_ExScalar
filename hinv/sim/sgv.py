@@ -8,15 +8,11 @@ All files of a directory, settings chosen per collider (see samples.py):
     python -m hinv.sim.sgv batch [<input_dir>] [<output_dir>] [--jobs N] [--ild-fcc-version {1,2}]
         [--max-events N] [--steering FILE]
     Directories default to $dtDir/<WHIZARD_SUBDIR> and $dtDir/<SGV_SUBDIR> (see paths.py).
-    The steering defaults to the collider's (ild-sgv-geometries/fcc-ee/sgv_ild_fccee.steer,
+    The steering defaults to the geometry's (ild-sgv-geometries/fcc-ee/sgv_ild_fccee_v0N.steer,
     ild-sgv-geometries/ilc/sgv_ild_ilc.steer); --steering overrides it for all files.
 
 Each job runs in its own work directory next to the output, because SGV reads and writes
 fixed file names in its CWD. The environment (key4hep, sgvenv.sh) is set up by run_sgv.
-
-The tracker codes (labels of the track hits per subdetector) are derived per geometry and detector
-model, see tracker_codes.py: SGV is first run without events to get its layer table. With `run`
-this needs --detector; without it the codes of the steering file are used.
 """
 
 from __future__ import annotations
@@ -34,7 +30,6 @@ from pathlib import Path
 from hinv.paths import SGV_SUBDIR, WHIZARD_SUBDIR, data_dir, sgv_dir
 from hinv.samples import collider_settings, parse_sample
 from hinv.sim.sgv_steering import merge_options
-from hinv.sim.tracker_codes import parse_layer_groups, tracker_codes
 
 RUN_SGV = Path(__file__).resolve().parent / "run_sgv"
 SGV_OUTPUT = "sgvout.slcio"  # set via analysis_steering.FILENAME
@@ -95,34 +90,6 @@ def execute(work: Path, stream) -> int:
         env={**os.environ, "SGV_DIR": str(sgv_dir())},
         check=False,  # failures are reported by the callers
     ).returncode
-
-
-def tracker_options(
-    input_file: Path, geometry: Path, steering: Path, detector: str, work_parent: Path
-) -> dict:
-    """TRACKER_CODES and TRACKER_NDF_PER_LAYER for this geometry and full-sim detector model.
-
-    Runs SGV without events to read its tracking-layer groups. Raises RuntimeError if that run
-    fails and ValueError if the layers can't be labelled consistently (see tracker_codes.py).
-    """
-    input_file, geometry, steering = (p.resolve() for p in (input_file, geometry, steering))
-    work_parent.mkdir(parents=True, exist_ok=True)
-    work = Path(tempfile.mkdtemp(prefix="TMP-sgv-layers-", dir=work_parent))
-    try:
-        prepare_workdir(work, input_file, geometry, steering, {"global_steering.MAXEV": 0})
-        log = work / "layers.log"
-        with open(log, "w") as stream:
-            returncode = execute(work, stream)
-        if returncode != 0:
-            raise RuntimeError(f"SGV layer-table run failed (exit code {returncode}), see {log}")
-        groups = parse_layer_groups(log.read_text())
-    except Exception:
-        print(f"Work dir kept: {work}", file=sys.stderr)
-        raise
-    shutil.rmtree(work)
-    codes = tracker_codes(groups, geometry, steering, detector)
-    print(f"{geometry.name} ({detector}): {codes.summary()}")
-    return codes.steering_options()
 
 
 def run_sgv(
@@ -204,13 +171,6 @@ def run_batch(
             print(f"Skipping {f.name}: {e}")
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    # tracker codes once per geometry, steering and detector model
-    codes: dict[tuple, dict] = {}
-    for f, settings in planned:
-        job_steering = steering or settings.sgv_steering or default_steering
-        key = (settings.sgv_geometry, job_steering, settings.detector_model)
-        if key not in codes:
-            codes[key] = tracker_options(f, *key, out_dir)
 
     with ThreadPoolExecutor(max_workers=jobs) as executor:
         futures = {}
@@ -226,7 +186,6 @@ def run_batch(
                 settings.crossing_angle,
                 settings.detector_model,
             )
-            options |= codes[(settings.sgv_geometry, job_steering, settings.detector_model)]
             futures[f.name] = executor.submit(
                 run_sgv,
                 f,
@@ -257,8 +216,7 @@ def main() -> int:
     run.add_argument("--crossing-angle", type=float, help="Half crossing angle [rad]")
     run.add_argument(
         "--detector",
-        help="Full-sim detector model (e.g. ILD_FCCee_v01): written to the LCIO header and "
-        "selects the tracker codes",
+        help="Full-sim detector model (e.g. ILD_FCCee_v01), written to the LCIO header",
     )
     run.add_argument("--keep-workdir", action="store_true")
 
@@ -286,12 +244,6 @@ def main() -> int:
         options = steering_options(
             args.max_events, args.cms_energy, args.crossing_angle, args.detector
         )
-        if args.detector:
-            options |= tracker_options(
-                args.input, args.geometry, steering, args.detector, args.output.resolve().parent
-            )
-        else:
-            print("No --detector: tracker codes of the steering file are used", file=sys.stderr)
         ok = run_sgv(
             args.input,
             args.geometry,
