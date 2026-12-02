@@ -4,18 +4,26 @@ This repository contains shared code of the Higgs->Invisible and Extra Scalar an
 
 ## Layout
 
-| Path              | Content                                                                                                               |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `hinv/`           | Python package: shared `paths.py` (from `$codeDir`/`$dtDir`), `samples.py` (sample names, collider settings), `runs.py` (run plans) |
-| `hinv/sim/`       | SGV fast simulation                                                                                                   |
-| `hinv/reco/`      | Lepton and photon tagging + lepton pairing with `k4run`                                                               |
-| `hinv/ana/`       | Observables, weighted datasets, plots                                                                                 |
-| `hinv/configs/`   | Steering files for the `cutflow` tool of ILDAnaSoft/ZHH, see [hinv/configs/README.md](hinv/configs/README.md)         |
-| `steering/`       | Gaudi steering files (run with `k4run`, not imported)                                                                 |
-| `sgv_geometries/` | SGV geometries of ILD@FCC and ILD@ILC, SGV steering for each (`sgv_ildfcc.steer`, `sgv_ild_ilc.steer`)              |
-| `utils/`          | Stand-alone helpers, e.g. `plot_sgv_geometry.py` (r-z view of SGV geometries with polar-angle/eta rays)               |
+| Path                  | Content                                                                                                                                                                          |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hinv/`               | Python package: shared `paths.py` (from `$codeDir`/`$dtDir`), `samples.py` (sample names, collider settings), `runs.py` (run plans)                                              |
+| `hinv/sim/`           | SGV fast simulation                                                                                                                                                              |
+| `hinv/reco/`          | Lepton and photon tagging + lepton pairing with `k4run`                                                                                                                          |
+| `hinv/ana/`           | Observables, weighted datasets, plots                                                                                                                                            |
+| `hinv/configs/`       | Steering files for the `cutflow` tool of ILDAnaSoft/ZHH, see [hinv/configs/README.md](hinv/configs/README.md)                                                                    |
+| `steering/`           | Gaudi steering files (run with `k4run`, not imported)                                                                                                                            |
+| `ild-sgv-geometries/` | Git submodule [ild-sgv-geometries](https://github.com/Victor-Schwan/ild-sgv-geometries): SGV geometries and steering files of ILD per collider, and `utils/plot_sgv_geometry.py` |
 
 ## Setup
+
+Clone with the SGV geometries (a git submodule):
+
+```bash
+git clone --recurse-submodules <url of this repository>
+git submodule update --init  # in an existing clone
+```
+
+`git config --global submodule.recurse true` makes `git pull` and `git switch` keep the submodule at the commit recorded here.
 
 The Python environment is a `.venv` in this repository on top of key4hep. Create it once:
 
@@ -44,8 +52,8 @@ python -m hinv.ana.extract_observables_cutflow  # -> $dtDir/<CUTFLOW_SUBDIR>, se
 Default sub-directories are set in `hinv/paths.py`; every script has `--help`.
 
 > [!WARNING]
-> **Run SGV with each geometry only with its steering in `sgv_geometries/`** (`sgv_ildfcc.steer` for
-> ILD@FCC, `sgv_ild_ilc.steer` for ILD@ILC), also outside the scripts of this repository. The
+> **Run SGV with each geometry only with the steering of its directory in `ild-sgv-geometries/`**
+> (`fcc-ee/sgv_ild_fccee.steer` for ILD@FCC, `ilc/sgv_ild_ilc.steer` for ILD@ILC), also outside the scripts of this repository. The
 > default `$SGV_DIR/tests/sgv.steer` is written for the old DBD version of ILD@ILC: with the
 > ILD@FCC and with the ILD-IDR calorimeter layers its `CALORIMETER_CODES` are shifted, so e.g.
 > barrel ECal energy is written as HCAL (ILD@FCC) or endcap ECal energy as LCAL (ILD@ILC), and the
