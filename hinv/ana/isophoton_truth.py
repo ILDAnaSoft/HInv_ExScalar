@@ -354,7 +354,7 @@ def plot_collider(samples: dict, collider: str, out: Path) -> bool:
             if "tagged_e" not in d or len(d["tagged_e"]) == 0:
                 continue
             process, pol = key[2], key[3]
-            fig, axes = plt.subplots(1, 2, figsize=(16, 7))
+            fig, axes = plt.subplots(1, 3, figsize=(24, 7))
             bins = np.linspace(0, 125, 51)
             origin, pdg = d["tagged_origin"], np.abs(d["tagged_pdg"])
             groups = [
@@ -373,18 +373,30 @@ def plot_collider(samples: dict, collider: str, out: Path) -> bool:
             ]
             if np.any(origin == UNMATCHED):
                 groups.append(("unmatched", "#898781", origin == UNMATCHED))
-            axes[0].hist(
-                [d["tagged_e"][sel] for _, _, sel in groups],
-                bins,
-                stacked=True,
-                color=[c for _, c, _ in groups],
-                label=[n for n, _, _ in groups],
-                edgecolor="white",
-                linewidth=0.5,
-            )
-            mark_truth(axes[0])
-            axes[0].set_xlabel(r"$E$ of tagged photons (reco) [GeV]")
-            axes[0].set_ylabel("photons / 2.5 GeV")
+            for ax, column, hist_bins, xlabel, ylabel in (
+                (axes[0], "tagged_e", bins, r"$E$ (reco) [GeV]", "photons / 2.5 GeV"),
+                (
+                    axes[1],
+                    "tagged_cos",
+                    np.linspace(-1, 1, 81),
+                    r"$\cos\theta$ (reco)",
+                    "photons / 0.025",
+                ),
+            ):
+                ax.hist(
+                    [d[column][sel] for _, _, sel in groups],
+                    hist_bins,
+                    stacked=True,
+                    color=[c for _, c, _ in groups],
+                    label=[n for n, _, _ in groups],
+                    edgecolor="white",
+                    linewidth=0.5,
+                )
+                mark_truth(ax)
+                ax.set_xlabel(f"{xlabel} of tagged photons")
+                ax.set_ylabel(ylabel)
+            # photons cluster at |cos(theta)| -> 1 (ISR, forward e+-): log scale
+            axes[1].set_yscale("log")
             axes[0].legend(
                 title="matched MC particle",
                 fontsize="small",
@@ -398,7 +410,7 @@ def plot_collider(samples: dict, collider: str, out: Path) -> bool:
                 ("events_m_recoil", "lepton pair only", "-"),
                 ("events_m_recoil_corr", "minus tagged photons", "--"),
             ):
-                axes[1].hist(
+                axes[2].hist(
                     d[column][tagged_events],
                     bins,
                     histtype="step",
@@ -407,9 +419,9 @@ def plot_collider(samples: dict, collider: str, out: Path) -> bool:
                     color="#2a78d6" if style == "-" else "#eb6834",
                     label=label,
                 )
-            axes[1].set_xlabel(r"$m_\mathrm{recoil}$ [GeV], events with a tagged photon")
-            axes[1].set_ylabel("events / 5 GeV")
-            axes[1].legend(fontsize="small", frameon=False)
+            axes[2].set_xlabel(r"$m_\mathrm{recoil}$ [GeV], events with a tagged photon")
+            axes[2].set_ylabel("events / 5 GeV")
+            axes[2].legend(fontsize="small", frameon=False)
             for ax in axes:
                 ax.grid(alpha=0.3, lw=0.5)
             fig.suptitle(f"{title}: {process} {pol or ''}")
